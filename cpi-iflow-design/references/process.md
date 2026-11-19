@@ -70,6 +70,19 @@ Correct anything that is wrong before approving.
 | … | | | |
 | L1.E | <name> | Exception Subprocess (<steps inside>) | <how errors end> |
 
+#### Errors
+- Operations: <who watches the iFlow, with which tool (Monitor, SAP Cloud ALM, a collecting iFlow), where notifications go>
+
+| Where (rows) | Error | Caller gets | Message status | Operations notice |
+|---|---|---|---|---|
+| <rows> | <receiver answered with an error status / no answer / validation failed / …> | <pass through / own reply: status and body / exception with the error text / — (no caller)> | <Completed / Failed / Escalated> | <status only / alert in SAP Cloud ALM / custom header `<name>` / mail to <whom> / collecting iFlow / common error-handling iFlow> |
+
+#### Message log
+| Name | Value | Written when | Used for |
+|---|---|---|---|
+| SAP_ApplicationID | <business ID> | Always | <Monitor search> |
+| <custom header property> | <value> | Always / On error | <who searches or filters by it> |
+
 ### 2. Why this shape
 - <component choice> — <guideline it follows, with link>
 - <for every Groovy Script: why no standard component does it>
@@ -111,6 +124,20 @@ Local Integration Processes (when to use them: [guidelines.md](guidelines.md), A
 - Steps a Local Integration Process may not contain (another Local Integration Process, End Message, sender, receiver) never appear in its table ([guidelines.md](guidelines.md), A7).
 - Count the main table's rows before writing the file. With more than 7 steps (start event, end events and row E not counted), move a group of steps into a Local Integration Process, or say in "2. Why this shape" why the flow stays in one process.
 
+Rules for the Errors table (what goes in each row: [guidelines.md](guidelines.md), A8 and A9):
+
+- Required in every design, also when every error simply fails the message. It sits below the flow tables (after the Local Integration Process tables).
+- One row per place and kind of error. Each call to a receiver has at least two rows: the receiver answered with an error status, and no answer. Where (rows) names the flow table rows, for example `4, 6` or `L1.2`.
+- The rows decide the shape of the flow: a Request Reply whose error is passed through has Throw Exception on Failure off (say so in its Component), and the end type of row E (and `L1.E`) matches the Message status of the rows it handles. A notification step named in Operations notice (a mail, a Process Call to a common error-handling iFlow) is a row of the flow table too, usually inside row E.
+- The Operations line names the setup once; the Operations notice column says per row what operations see or receive. "Status only" is a valid choice and says that nobody is notified beyond Monitor.
+- With several iFlows, the "Errors" line of each Interface section must agree with the callee's Errors table.
+
+Rules for the Message log table ([guidelines.md](guidelines.md), B6):
+
+- Required in every design. It lists the four SAP_ identifiers (with the values the identifier step sets) and every custom header property the iFlow writes, with when it is written (Always or On error) and who uses it.
+- Every custom header property named in the Errors table's Operations notice is a row here.
+- The step that writes them is a row of the flow table (a Content Modifier for the SAP_ headers; a Groovy Script for custom header properties, in the main flow for Always and in row E for On error).
+
 Rules for section 5:
 
 - Number the questions `Q1`, `Q2`, … across the whole file (all iFlows), so that each can be asked and answered on its own.
@@ -139,7 +166,7 @@ A design may span several iFlows (for example, to reuse a part or to call a comm
 - Adapter: ProcessDirect, address `<address>`
 - Request: Body <format and structure>; headers <names>; exchange properties <names, if the callee needs them>
 - Response: Body <format>; headers <names>
-- Errors: <how the callee ends on error (its Exception Subprocess end type) and how the caller handles it>
+- Errors: <what the caller gets for each kind of error (as in the callee's Errors table) and how the caller handles it>
 ```
 
 Build one iFlow at a time. Build the callee first, so the caller can be tested against it. Splitting work *inside* one iFlow is done with Local Integration Processes, not with more iFlows ([guidelines.md](guidelines.md), A7).
@@ -200,6 +227,25 @@ flowchart LR
 | 8 | End | End event | |
 | E | handleError | Exception Subprocess (Error Start → Error End) | Ends a failed run as Failed in monitoring |
 
+#### Errors
+- Operations: the integration team watches Monitor; whether a failed run also raises an alert is Q3.
+
+| Where (rows) | Error | Caller gets | Message status | Operations notice |
+|---|---|---|---|---|
+| 3 | S/4HANA answered with an error status | — (no caller) | Failed | Status only (Q3) |
+| 3 | No answer from S/4HANA | — (no caller) | Failed | Status only (Q3) |
+| 4 | Mapping failed | — (no caller) | Failed | Status only (Q3) |
+| 7 | Order service answered with an error status | — (no caller) | Failed | Status only (Q3) |
+| 7 | No answer from the order service | — (no caller) | Failed | Status only (Q3) |
+
+#### Message log
+| Name | Value | Written when | Used for |
+|---|---|---|---|
+| SAP_Sender | `S4HANA` | Always | Monitor search |
+| SAP_Receiver | `OrderService` | Always | Monitor search |
+| SAP_MessageType | `SalesOrder` | Always | Monitor search |
+| SAP_ApplicationID | the run's start time (Q4) | Always | Monitor search |
+
 ### 2. Why this shape
 - Reading S/4HANA: the OData adapter, the standard channel for OData services; no hand-built HTTP calls.
 - Mapping: Message Mapping, SAP's recommendation for mapping to a new schema; Converter for a pure format change ("Guidelines for Modifying Content"). No Groovy Script: no step needs the script API.
@@ -218,14 +264,15 @@ flowchart LR
 ### 5. Questions
 - Q1 (rows 1–3): Full load or only orders changed since the last run? Delta needs the last run time stored between runs (more steps). — Open
 - Q2 (rows 4–5): Does the order service have an OpenAPI spec? Then Message Mapping can produce JSON directly and row 5 is dropped. — Open
-- Q3 (row E): On failure, is "Failed in monitoring" enough, or do you need a retry or an alert? — Open
-- Q4 (row 2): Which value for SAP_ApplicationID? A run has many orders; I propose the run's start time. — Open
+- Q3 (row E, Errors): On failure, is "Failed in monitoring" enough, or do you need a retry or an alert (for example SAP Cloud ALM, or a mail from row E)? — Open
+- Q4 (row 2, Message log): Which value for SAP_ApplicationID? A run has many orders; I propose the run's start time. — Open
+- Q5 (Message log): Do you want to find runs by anything else, also when they succeed (for example the number of orders sent)? Each one is a custom header property written by a Groovy Script step. — Open
 ````
 
 Then, in the conversation: the diagram, a two-line summary and the path, followed by the first question only:
 
 ```markdown
-Q1 of 4 (Global_SalesOrder_S4_to_OrderService, rows 1–3): Full load every hour, or only the orders changed since the last run?
+Q1 of 5 (Global_SalesOrder_S4_to_OrderService, rows 1–3): Full load every hour, or only the orders changed since the last run?
 - Full load (recommended for a start): no state between runs; the order service must accept orders it already has.
 - Delta: only changed orders; needs the last run time stored between runs, which adds steps before row 3.
 ```
@@ -250,7 +297,7 @@ flowchart LR
   s3 -. "calls" .-> L1
   s5 -. "calls" .-> L2
   subgraph E ["E handleError (Exception Subprocess)"]
-    sE1(("Error Start")) --> sE2["setErrorResponse<br/>Content Modifier"] --> sE3(("End Message"))
+    sE1(("Error Start")) --> sE2["writeErrorLog<br/>Groovy Script"] --> sE3["setErrorResponse<br/>Content Modifier"] --> sE4(("End Message"))
   end
   subgraph L1 ["L1 prepareOrder (Local Integration Process)"]
     sL1_1["L1.1 validateOrder<br/>XML Validator"] --> sL1_2["L1.2 mapToOrderService<br/>Message Mapping"]
@@ -276,7 +323,9 @@ flowchart LR
 | 4 | postOrder | Request Reply + HTTP receiver (POST, OAuth2 Client Credentials) | Creates the order |
 | 5 | callBuildResponse | Process Call (→ L2 buildResponse) | Turns the reply into the shop's response |
 | 6 | End | End event | Replies to the web shop |
-| E | handleError | Exception Subprocess (Error Start → setErrorResponse → End Message) | Replies to the web shop with an error message |
+| E | handleError | Exception Subprocess (Error Start → writeErrorLog → setErrorResponse → End Message) | Writes the error category to the message log and replies to the web shop with an error message |
+| E2 | writeErrorLog | Groovy Script | Writes the custom header property `errorCategory` (see Message log) |
+| E3 | setErrorResponse | Content Modifier | Sets the status (see Errors) and the shop's error XML with the error text |
 
 #### Local Integration Process L1: prepareOrder
 | # | Step name | Component | Role |
@@ -293,6 +342,27 @@ flowchart LR
 | L2.1 | convertToXml | JSON to XML Converter | Changes the format only |
 | L2.2 | mapToShopResponse | Message Mapping | Maps the reply to the shop's response structure with the order number |
 | L2.E | handleError | Exception Subprocess (Error Start → Error End) | Passes the error on to row E of the main process |
+
+#### Errors
+- Operations: the integration team watches Monitor. A collecting iFlow outside this design reads, every hour, the Completed messages that have an `errorCategory` and mails a summary to the team.
+
+| Where (rows) | Error | Caller gets | Message status | Operations notice |
+|---|---|---|---|---|
+| L1.1 | The order does not match the shop's XSD | Own reply: 400, shop's error XML with the validation text | Completed | Status only: the shop corrects and resends the order |
+| L1.2, L2.2 | Mapping failed | Own reply: 500, shop's error XML | Completed | Custom header `errorCategory` = `mapping`, reported by the collecting iFlow |
+| 4 | Order service answered with an error status | Own reply: 502, shop's error XML with the order service's status | Completed | Custom header `errorCategory` = `orderService`, reported by the collecting iFlow |
+| 4 | No answer from the order service | Own reply: 503, shop's error XML | Completed | Custom header `errorCategory` = `orderServiceDown`, reported by the collecting iFlow |
+
+#### Message log
+| Name | Value | Written when | Used for |
+|---|---|---|---|
+| SAP_Sender | `WebShop` | Always | Monitor search |
+| SAP_Receiver | `OrderService` | Always | Monitor search |
+| SAP_MessageType | `Order` | Always | Monitor search |
+| SAP_ApplicationID | the shop's order ID | Always | Monitor search |
+| errorCategory | `mapping`, `orderService` or `orderServiceDown` | On error (row E2) | Filter of the collecting iFlow |
 ````
 
 The call to the order service (row 4) stays in the main process because it is what the flow is for, and should be seen at a glance. A Request Reply inside a Local Integration Process may also call a receiver ([guidelines.md](guidelines.md), A7). The reply to the shop (End, End Message) is in the main process because a Local Integration Process cannot contain an End Message.
+
+Every error ends with an own reply, because the shop waits for one: Error End would give it only a generic HTTP 500 ([guidelines.md](guidelines.md), A8). The replies end Completed, so operations would not see them in Monitor; the `errorCategory` header lets the collecting iFlow find them, except a rejected order, which the shop corrects itself (A9). The 400 for a rejected order and the 502/503 for the order service tell the shop whether to correct the order or to try again later. The collecting iFlow is a row of "Related systems and flows" in the full file.

@@ -38,7 +38,7 @@ Three groups, by when they apply:
 - Check: declaration review. Each connection between iFlows has an Interface section ([process.md](process.md)).
 
 ### A6. No Exception Subprocess
-- Every Integration Process (and Local Integration Process) gets an Exception Subprocess. End it with End Message to reply with a custom error, or with Error End when the run must show Failed (no caller waiting for a reply).
+- Every Integration Process (and Local Integration Process) gets an Exception Subprocess. End it with End Message to reply with a custom error, or with Error End when the run must show Failed (no caller waiting for a reply). Which end type it gets follows from the Errors table (A8, A9).
 - SAP: [Handle Errors Gracefully](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/handle-errors-gracefully-42c95f7.md)
 - Check: declaration review; tenant rules "Handle Exceptions", "Handle Exceptions in Local Integration Process".
 
@@ -54,6 +54,41 @@ Three groups, by when they apply:
 - Prefer a few Local Integration Processes with a clear purpose over many with one or two steps each: a Process Call adds a step of its own.
 - SAP: [Apply a Balanced Encapsulation of the Integration Logics](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/apply-a-balanced-encapsulation-of-the-integration-logics-e010db3.md), [Define Local Integration Process](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/define-local-integration-process-520341a.md) ("You cannot use the following integration flow steps within the Local Integration Process step")
 - Check: declaration review (count the rows of the main flow table); tenant rule "Use Only Allowed Number of Pools and Flow Steps" (judgment condition not checked by this project).
+
+### A8. What the caller gets on each error
+- List every place where the iFlow can fail: each call to a receiver, each validation, mapping and script. For each call to a receiver, list two errors separately: the receiver **answered with an error status** (4xx, 5xx), and **no answer** (connection refused, Cloud Connector down, timeout).
+- For each error, decide one of these forms. It goes into the Errors table ([process.md](process.md)):
+
+  | Form | What the caller gets | Message status | How it is built |
+  |---|---|---|---|
+  | Pass through | The receiver's status and body | Completed | Throw Exception on Failure off on that receiver; the status is in `CamelHttpResponseCode` |
+  | Own error reply | A status and body the design chooses | Completed (the error stays in the log) | Exception Subprocess ending with End Message, or a route that builds the reply |
+  | Fail | Through ProcessDirect: an exception whose message is the error text (for an HTTP receiver: the address and status code, not the receiver's body). Through HTTPS: HTTP 500 with a generic text | Failed | Exception Subprocess ending with Error End |
+  | No caller | — (timer start or asynchronous sender) | Failed, or Escalated (Escalation End) | Exception Subprocess ending with Error End or Escalation End |
+
+- Give the same kind of error the same form wherever it happens. A business error (the caller sent a key that does not exist, a stale ETag) is one kind whether a read, a preliminary fetch or the write finds it: a caller must not get the backend's 404 from one step and a generic 500 from another.
+- A "no answer" error has no receiver status to pass through: it always raises an exception, also with Throw Exception on Failure off. Decide only whether it ends as Fail or as an own error reply.
+- When the user has not said what a caller expects on errors, ask it in "5. Questions" before the other questions that change the flow.
+- SAP: [Handle Errors Gracefully](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/handle-errors-gracefully-42c95f7.md) (end event types and the message status each one gives; "Don't Throw Exception on Failure"; exceptions in iFlows connected through ProcessDirect). The caller-side behavior of Error End is in the build skill's references (`exception-subprocess.md`).
+- Check: declaration review. Every receiver call has its two rows in the Errors table; the same kind of error has the same form.
+
+### A9. How operations learn about each error
+- For each row of the Errors table, decide how the people who run the iFlow notice it. One or more of:
+
+  | Way | What the design decides | SAP |
+  |---|---|---|
+  | Message status only | The status the error ends with. Only Failed and Escalated show as errors in Monitor and in central monitoring; Completed does not | [Handle Errors Gracefully](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/handle-errors-gracefully-42c95f7.md) |
+  | Central monitoring and alerting (SAP Cloud ALM) | Which errors must end Failed or Escalated so that it raises an alert; the alert itself is set up outside the iFlow | [Central Monitoring and Alerting Solutions](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/central-monitoring-and-alerting-solutions-605fc6e.md) |
+  | A separate iFlow that collects errors on a schedule | This iFlow raises no alert itself. A timer iFlow reads the message processing logs through the OData API (for example the Failed ones, filtered by a custom header property) and reports them together. The design decides the status and the custom header properties it filters on, and lists the collecting iFlow in "Related systems and flows" (or gives it an Interface section when it is part of the design) | The API: [Message Processing Logs](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/message-processing-logs-827a2d7.md), [Query Options](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/query-options-99f4b70.md) (filter on custom header properties). No SAP guideline page describes the pattern itself |
+  | Custom header properties | Name and value written to the message processing log, so that the error can be searched and filtered (B6, Message log table) | [Use Custom Header Properties to Search for Message Processing Logs](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/use-custom-header-properties-to-search-for-message-processing-logs-d4b5839.md) |
+  | Mail | Recipient and content, sent by the Mail adapter from the Exception Subprocess | [Log the Behavior of an Integration Flow](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/log-the-behavior-of-an-integration-flow-5a3ec6d.md) |
+  | A common error-handling iFlow | Called from the Exception Subprocess through ProcessDirect; it does the logging or notifying for several iFlows | [Outsource Exception Handling into a Separate Integration Flow](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/outsource-exception-handling-into-a-separate-integration-flow-7f3bb85.md) |
+  | SAP Alert Notification service | No SAP Integration Suite page found on calling it from an iFlow; it would be an HTTP call to the service's API from the Exception Subprocess. When a design uses it, say so in "2. Why this shape" and add it to "5. Questions" | none found |
+
+- A passed-through error ends Completed, so it is invisible to Monitor and central monitoring. If operations must notice it, the design says how (a custom header property, a mail, or a different form in A8).
+- An error the caller causes and can correct (a wrong key, invalid input) that ends Failed shows up as an alert. When every such call alerts, real failures get lost among them. Decide on purpose which errors alert.
+- Write the operations setup once, above the Errors table: who watches the iFlow, with which tool (Monitor, SAP Cloud ALM, a collecting iFlow), and where notifications go. When the user has not said, ask in "5. Questions".
+- Check: declaration review. Every row of the Errors table has an Operations notice.
 
 ## B. Applied while building
 
@@ -82,10 +117,13 @@ Three groups, by when they apply:
 - SAP: [HTTPS Sender Adapter](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/https-sender-adapter-0ae4a78.md) ("CSRF Protected")
 - Check: tenant rule "Use CSRF Protection".
 
-### B6. Identifiers for searching message logs
+### B6. What is written to the message processing log
 - Set `SAP_Sender`, `SAP_Receiver`, `SAP_MessageType` and `SAP_ApplicationID` (a business ID, for example the order number) early in the flow.
-- SAP: [Use Custom Header Properties to Search for Message Processing Logs](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/use-custom-header-properties-to-search-for-message-processing-logs-d4b5839.md)
-- Check: tenant rule "Define Identifiers To Search In Message Processing Logs" (it looks for all four headers).
+- Decide also which custom header properties the iFlow writes, **in successful runs as well as on errors**: business attributes that people search or filter messages by (a customer number, a document type, a region), and error details that operations or a collecting iFlow filter on (A9). For each one: name, value, written always or only on error, and what it is used for. They go into the Message log table ([process.md](process.md)).
+- When the user has not named any, ask in "5. Questions" which business attributes they want to find messages by, also in successful runs. Do not assume that only errors need them.
+- Custom header properties are written through the script API (`messageLogFactory`), so a Groovy Script that writes them has the reason A1 asks for. Write them together in one step where possible, not a script per property.
+- SAP: [Use Custom Header Properties to Search for Message Processing Logs](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/use-custom-header-properties-to-search-for-message-processing-logs-d4b5839.md), [Log the Behavior of an Integration Flow](https://github.com/SAP-docs/btp-integration-suite/blob/main/docs/ISuite_Integrations_APIs/log-the-behavior-of-an-integration-flow-5a3ec6d.md). That page's tip is to write additional log data only when processing fails, to keep the volume small. A business attribute written in every run is a deliberate exception to it: keep such attributes few and short, and say in "2. Why this shape" why each one is needed in successful runs.
+- Check: declaration review (the Message log table); tenant rule "Define Identifiers To Search In Message Processing Logs" (it looks for the four SAP_ headers).
 
 ## C. Rules for every design
 

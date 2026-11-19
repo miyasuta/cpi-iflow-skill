@@ -13,6 +13,7 @@ The format is defined in cpi-iflow-design ([../../cpi-iflow-design/references/pr
 - adapters in the row of the step they belong to: the sender adapter with the Start row, a receiver adapter with its Request Reply row
 - the Component column naming the settings that decide a row's shape (method, authentication type, end event type)
 - Local Integration Processes: in the main table a `Process Call (→ L<n> <name>)` row; below it one table per process under `#### Local Integration Process L<n>: <name>`, with rows `L1.1`, `L1.2`, … and `L1.E` for its Exception Subprocess. Build each Local Integration Process with the name given, and point each Process Call to it
+- below the flow tables, `#### Errors` (an `Operations:` line, then columns `Where (rows)`, `Error`, `Caller gets`, `Message status`, `Operations notice`) and `#### Message log` (columns `Name`, `Value`, `Written when`, `Used for`)
 - with several iFlows: sections 0–5 per iFlow and an `Interface: <caller> → <callee>` section per connection
 - section 5 with questions `Q1`, `Q2`, …, each ending with `Open` or `Answered: <answer>`
 
@@ -30,6 +31,10 @@ For each row, list the settings it uses:
 - the values the Role and section 0 call for (addresses, header names, body, the name of a credential the person deployed in Security Material). Ask for any value the declaration leaves open; never ask for or write a secret
 - the fields section 3 externalizes, from [externalized-parameters.md](externalized-parameters.md)
 - the Step name, written as the step's name
+- for a Request Reply: Throw Exception on Failure from the Errors table (off where its error is passed through, on otherwise); for row E and `L<n>.E`: the end event from the Message status of the rows it handles (End Message for Completed, Error End for Failed, Escalation End for Escalated)
+- for the identifier step and any step that writes custom header properties: the names and values of the Message log table, written always or only in row E as its `Written when` says
+
+If the Errors table, the Message log table and the flow table disagree (for example a pass-through error on a Request Reply whose Component says Throw Exception on Failure on, or a notification in Operations notice with no row in the flow table), stop and send the person back to cpi-iflow-design.
 
 Then decide the row:
 
