@@ -23,7 +23,7 @@ This skill is a **settings reference** for SAP Cloud Integration iFlows, plus th
 3. **Read before writing**: the reference file of every component the iFlow uses, and [references/externalized-parameters.md](references/externalized-parameters.md) when something is externalized. List the settings each step needs; any setting not found goes through "Unknown values".
 4. **Write and validate.** Write through the MCP server, passing every value from the references. Run the validation and fix every error it reports before going on.
 5. **Stop before push.** Show a summary of the diff of what was written (without diff, the list of every value written, per step). Mark every place where an unknown (unverified) value was used, and say what it is. End your turn and wait for the person's explicit approval. A correction is not approval: fix, validate, and show the summary again.
-6. **Push, deploy, call.** After approval, push and deploy. If the deployment fails, report the error, fix the cause, and return to step 5. When it succeeds, call the iFlow to check that it does its job; for a declaration, use the test call its build order names.
+6. **Push, deploy, call.** After approval, push and deploy. If the deployment fails, report the error, fix the cause, and return to step 5. When it succeeds, call the iFlow to check that it does its job; for a declaration, use the test call its build order names. To test the whole design (every route and error, and the message logs), the person continues with the **cpi-iflow-test** skill.
 7. **Propose additions.** If a value that was not in the references deployed successfully and the call then worked as intended, follow "Growing the references".
 
 ## Unknown values
