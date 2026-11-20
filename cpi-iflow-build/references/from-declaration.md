@@ -8,7 +8,7 @@ The approval of the declaration is an approval of *what* to build. It is not an 
 
 The format is defined in cpi-iflow-design ([../../cpi-iflow-design/references/process.md](../../cpi-iflow-design/references/process.md), "Declaration format"). This skill relies on:
 
-- `# <design name>`, then `## Purpose` and `## Related systems and flows` (an overview for people: build from the sections below; if they contradict section 0, stop and send the person back to cpi-iflow-design), then for each iFlow `## Design: <iFlow name>` and sections `0. Assumptions`, `1. Flow`, `2. Why this shape`, `3. Externalized`, `4. Build order`, `5. Questions`
+- `# <design name>`, then `## Purpose` and `## Related systems and flows` (an overview for people: build from the sections below; if they contradict section 0, stop and send the person back to cpi-iflow-design), then for each iFlow `## Design: <iFlow name>` with its `Version` and `Changes` lines, and sections `0. Assumptions`, `1. Flow`, `2. Why this shape`, `3. Externalized`, `4. Build order`, `5. Questions`
 - the flow table with columns `#`, `Step name`, `Component`, `Role`; rows `1`, `2`, … in message order; row `E` (and `E1`, `E2`, … for its inner steps) for the Exception Subprocess; "(existing)" at the end of the Role of steps the iFlow already has
 - adapters in the row of the step they belong to: the sender adapter with the Start row, a receiver adapter with its Request Reply row
 - the Component column naming the settings that decide a row's shape (method, authentication type, end event type)
@@ -16,6 +16,7 @@ The format is defined in cpi-iflow-design ([../../cpi-iflow-design/references/pr
 - below the flow tables, `#### Errors` (an `Operations:` line, then columns `Where (rows)`, `Error`, `Caller gets`, `Message status`, `Operations notice`) and `#### Message log` (columns `Name`, `Value`, `Written when`, `Used for`)
 - with several iFlows: sections 0–5 per iFlow and an `Interface: <caller> → <callee>` section per connection
 - section 5 with questions `Q1`, `Q2`, …, each ending with `Open` or `Answered: <answer>`
+- `Version`: push the iFlow as that version, with the version's `Changes` line as the comment. If the tenant already has that version or a later one, stop and send the person back to cpi-iflow-design to raise the version
 
 The Mermaid diagrams (in section 1, and the overview for several iFlows) are for people. Build from the flow table; if the diagram and the table disagree, stop and send the person back to cpi-iflow-design.
 

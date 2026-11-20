@@ -19,9 +19,9 @@ An expected value that the MCP server cannot read (the SAP_ identifiers and the 
 # <design name>: test report
 
 - Run: <date and time>, tenant <name>
-- iFlows: <iFlow> deployed <version> (<state>), latest on the tenant <version>, …
+- iFlows: <iFlow> design version <Version>, deployed <version> (<state>), latest on the tenant <version>, …
 
-<only if a deployed version is not the latest or not started: a warning line saying so, because the results are for the deployed version>
+<only if a deployed version is not the design's version or not started: a warning line saying so, because the results are for the deployed version>
 - Externalized values in use: <iFlow>: <parameter> = <configured value>, …
 - Results: <n> Pass, <n> Fail, <n> Blocked, <n> Not run
 

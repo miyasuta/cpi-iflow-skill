@@ -9,7 +9,7 @@ One file per design, next to the design file. One section per iFlow of the desig
 ```markdown
 # <design name>: test cases
 
-Source: design.md
+Source: design.md, <iFlow> version <Version>
 
 ## iFlow: <iFlow name>
 
@@ -84,7 +84,7 @@ A design `Global_Order_Shop_to_ERP` with one iFlow `Global_Order_Shop_to_ERP`: a
 ```markdown
 # Global_Order_Shop_to_ERP: test cases
 
-Source: design.md
+Source: design.md, Global_Order_Shop_to_ERP version 1.0.0
 
 ## iFlow: Global_Order_Shop_to_ERP
 

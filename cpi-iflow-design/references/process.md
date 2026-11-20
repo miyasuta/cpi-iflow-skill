@@ -15,9 +15,11 @@ In the conversation, show the flow diagram, a short summary (what starts the iFl
 ## Presenting, questions, approval
 
 1. **Write the file and present it** as described above.
-2. **Ask the questions of section 5 one at a time.** Put the questions of all iFlows into one list; ask first those that change the flow. Ask one question per message, and with each question give:
-   - which iFlow and which rows it affects
-   - the options, and the one you recommend with its reason
+2. **Ask the questions of section 5 one at a time.** Put the questions of all iFlows into one list; ask first those that change the flow. Ask one question per message, and give only what the decision needs:
+   - the question in one sentence, with the iFlow and the rows it affects
+   - each option in one line
+   - the option you recommend, with a one-sentence reason
+   No background, no explanation of the guidelines, no restating of the design: the user asks when they need more.
    If the client offers a way to ask the user a question with options, use it; otherwise ask in a normal message.
 3. **After each answer**, update the file: mark the question as answered and change the sections the answer affects. Show the diagram again only when the flow changed. Then ask the next question. A new question that comes up from an answer goes to the end of the list.
 4. **When no question is open**, ask for approval of the whole design, with the file path. A question or a correction is not approval: change the file, show the diagram again if the flow changed, and ask again.
@@ -44,6 +46,10 @@ Write the text in the user's language; keep the headings' numbers, step names an
 
 ## Design: <iFlow name, see "Naming conventions" in guidelines.md (B1)>
 
+- Version: <the iFlow version this design describes>
+- Changes:
+  - <version>: <one line: what this version changes>
+
 ### 0. Assumptions
 - Trigger: <who or what starts the iFlow: sender system and adapter, or a timer>
 - Volume: <messages per call or per run, size>
@@ -54,7 +60,11 @@ Correct anything that is wrong before approving.
 
 ### 1. Flow
 ```mermaid
-<flow diagram, see "Flow diagram" below>
+<main flow diagram, see "Flow diagram" below>
+```
+
+```mermaid
+<diagram of the Exception Subprocess E>
 ```
 
 | # | Step name | Component | Role |
@@ -64,6 +74,10 @@ Correct anything that is wrong before approving.
 | E | <name> | Exception Subprocess (<steps inside>) | <how errors end> |
 
 #### Local Integration Process L1: <name>
+```mermaid
+<diagram of L1, with its own Exception Subprocess>
+```
+
 | # | Step name | Component | Role |
 |---|---|---|---|
 | L1.1 | <role-based English name> | <component (+ adapter)> | <what it does> |
@@ -107,8 +121,15 @@ Rules for the top of the file (one set per file, also when the design spans seve
 - **Related systems and flows**: one row for each system and for each iFlow *outside this design* that the design touches: a sender that calls it, a system it reads from or sends to, an existing iFlow it calls or that calls it (for example a common error handler). Connections between the iFlows of this design are not listed here; they have Interface sections.
   - Kind: `System` or `iFlow (outside this design)`.
   - Direction: seen from the design's iFlow (with several iFlows, name it: "`<iFlow>` calls it").
-  - Connection: what a reader needs to find the other end: adapter and protocol, address, service or ProcessDirect address, authentication type. Never a credential's content.
+  - Connection: what a reader needs to find the other end, and nothing else: adapter and protocol, address, service or ProcessDirect address, authentication type. No behaviour: what the other end does with a reply or an error, and how errors travel, belong in "0. Assumptions", the Errors table or an Interface section. Never a credential's content.
 - Section "0. Assumptions" keeps the details (volume, credentials, data formats); the top of the file is the overview. They must not contradict each other.
+
+Rules for the version (one per `## Design:` section):
+
+- **Version** is the iFlow version this design describes: the version the iFlow gets when it is built from this design. A new iFlow starts at `1.0.0`. For a change to an existing iFlow, give the next version after the one on the tenant.
+- **Raise the version before changing the design of an existing iFlow**: a new round of changes starts by setting Version to the next version and adding its line under Changes; then change the sections. Approval covers that version. Never change an approved design without raising the version, unless that version was not built yet.
+- **Changes** has one line per version, newest last, saying what the version changes (not how). A new iFlow has the single line `1.0.0: first version`. The full text of older versions is in the project's Git history.
+- Major, minor or patch: follow the project's versioning rules; without any, major when callers must change, minor for new behaviour, patch for a fix.
 
 Rules for the flow table:
 
@@ -153,8 +174,9 @@ Write it as a Mermaid `flowchart LR`:
 - One node per table row. The node id is `s` plus the row number (`s3`, `sE1`); the label is the row number, the step name and the component without its settings, in double quotes: `s3["3 getSalesOrders<br/>Request Reply"]`.
 - Start and end events as circles: `s1(("1 Start (hourly)"))`. A Router as a diamond, with each route's condition on its edge: `s4{"4 routeByType<br/>Router"} -->|"type = A"| s5`.
 - Sender and receiver systems as their own nodes with the system name, `sys_s4{{"S/4HANA"}}`, joined to their step by a dotted edge with the adapter: `s3 -. "OData V2" .-> sys_s4`.
-- The Exception Subprocess as `subgraph E ["E handleError (Exception Subprocess)"]` holding its inner steps, not joined to the main flow.
-- A Local Integration Process as a subgraph too, `subgraph L1 ["L1 enrichOrders (Local Integration Process)"]`, with node ids `sL1_1`, `sL1_2`, … and its own Exception Subprocess as a nested subgraph. Join the Process Call step to the subgraph by a dotted edge: `s3 -. "calls" .-> L1`. Write the subgraphs after the main flow's edges (see "Example with Local Integration Processes").
+- **One diagram per process**, so that each stays readable. The main diagram holds the main Integration Process only.
+- The Exception Subprocess gets its own diagram, right below the main diagram: `flowchart LR` with node ids `sE1`, `sE2`, ….
+- A Local Integration Process gets its own diagram, right below its `#### Local Integration Process L<n>` heading and above its table, with node ids `sL1_1`, `sL1_2`, …. Its own Exception Subprocess is a subgraph in that diagram: `subgraph L1E ["L1.E handleError"]`. In the main diagram, the Process Call is one node whose label names the process: `s3["3 callPrepareOrder<br/>Process Call → L1"]`.
 
 When the design spans several iFlows, add an overview diagram right below "Related systems and flows", before the first `## Design:` section: one node per iFlow, and one edge per Interface section, labelled with the adapter and address.
 
@@ -192,6 +214,10 @@ Send the sales orders from S/4HANA to the order service every hour, as JSON, so 
 
 ## Design: Global_SalesOrder_S4_to_OrderService
 
+- Version: 1.0.0
+- Changes:
+  - 1.0.0: first version
+
 ### 0. Assumptions
 - Trigger: a timer, every hour. No system calls this iFlow.
 - Source: S/4HANA OData V2 service API_SALES_ORDER_SRV, entity A_SalesOrder; credential deployed by you in Security Material.
@@ -211,9 +237,11 @@ flowchart LR
   s7 --> s8(("8 End"))
   s3 -. "OData V2" .-> sys_s4{{"S/4HANA"}}
   s7 -. "HTTP POST" .-> sys_os{{"Order service"}}
-  subgraph E ["E handleError (Exception Subprocess)"]
-    sE1(("Error Start")) --> sE2(("Error End"))
-  end
+```
+
+```mermaid
+flowchart LR
+  sE1(("E1 Error Start")) --> sE2(("E2 Error End"))
 ```
 
 | # | Step name | Component | Role |
@@ -274,8 +302,9 @@ Then, in the conversation: the diagram, a two-line summary and the path, followe
 
 ```markdown
 Q1 of 5 (Global_SalesOrder_S4_to_OrderService, rows 1–3): Full load every hour, or only the orders changed since the last run?
-- Full load (recommended for a start): no state between runs; the order service must accept orders it already has.
-- Delta: only changed orders; needs the last run time stored between runs, which adds steps before row 3.
+- Full load: no state between runs; the order service must accept orders it already has.
+- Delta: only changed orders; adds steps to store the last run time.
+Recommended: full load, because it is the simplest start.
 ```
 
 ### Example with Local Integration Processes
@@ -289,31 +318,17 @@ In one process the main flow would have 9 steps (validate, map, convert, set hea
 ```mermaid
 flowchart LR
   s1(("1 Start")) --> s2["2 setLogIdentifiers<br/>Content Modifier"]
-  s2 --> s3["3 callPrepareOrder<br/>Process Call"]
+  s2 --> s3["3 callPrepareOrder<br/>Process Call → L1"]
   s3 --> s4["4 postOrder<br/>Request Reply"]
-  s4 --> s5["5 callBuildResponse<br/>Process Call"]
+  s4 --> s5["5 callBuildResponse<br/>Process Call → L2"]
   s5 --> s6(("6 End"))
   sys_shop{{"Web shop"}} -. "HTTPS" .-> s1
   s4 -. "HTTP POST" .-> sys_os{{"Order service"}}
-  s3 -. "calls" .-> L1
-  s5 -. "calls" .-> L2
-  subgraph E ["E handleError (Exception Subprocess)"]
-    sE1(("Error Start")) --> sE2["writeErrorLog<br/>Groovy Script"] --> sE3["setErrorResponse<br/>Content Modifier"] --> sE4(("End Message"))
-  end
-  subgraph L1 ["L1 prepareOrder (Local Integration Process)"]
-    sL1_1["L1.1 validateOrder<br/>XML Validator"] --> sL1_2["L1.2 mapToOrderService<br/>Message Mapping"]
-    sL1_2 --> sL1_3["L1.3 convertToJson<br/>XML to JSON Converter"]
-    sL1_3 --> sL1_4["L1.4 setRequestHeaders<br/>Content Modifier"]
-    subgraph L1E ["L1.E handleError"]
-      sL1_E1(("Error Start")) --> sL1_E2(("Error End"))
-    end
-  end
-  subgraph L2 ["L2 buildResponse (Local Integration Process)"]
-    sL2_1["L2.1 convertToXml<br/>JSON to XML Converter"] --> sL2_2["L2.2 mapToShopResponse<br/>Message Mapping"]
-    subgraph L2E ["L2.E handleError"]
-      sL2_E1(("Error Start")) --> sL2_E2(("Error End"))
-    end
-  end
+```
+
+```mermaid
+flowchart LR
+  sE1(("E1 Error Start")) --> sE2["E2 writeErrorLog<br/>Groovy Script"] --> sE3["E3 setErrorResponse<br/>Content Modifier"] --> sE4(("E4 End Message"))
 ```
 
 | # | Step name | Component | Role |
@@ -329,6 +344,16 @@ flowchart LR
 | E3 | setErrorResponse | Content Modifier | Sets the status (see Errors) and the shop's error XML with the error text |
 
 #### Local Integration Process L1: prepareOrder
+```mermaid
+flowchart LR
+  sL1_1["L1.1 validateOrder<br/>XML Validator"] --> sL1_2["L1.2 mapToOrderService<br/>Message Mapping"]
+  sL1_2 --> sL1_3["L1.3 convertToJson<br/>XML to JSON Converter"]
+  sL1_3 --> sL1_4["L1.4 setRequestHeaders<br/>Content Modifier"]
+  subgraph L1E ["L1.E handleError"]
+    sL1_E1(("Error Start")) --> sL1_E2(("Error End"))
+  end
+```
+
 | # | Step name | Component | Role |
 |---|---|---|---|
 | L1.1 | validateOrder | XML Validator | Rejects an order that does not match the shop's XSD |
@@ -338,6 +363,14 @@ flowchart LR
 | L1.E | handleError | Exception Subprocess (Error Start → Error End) | Passes the error on to row E of the main process |
 
 #### Local Integration Process L2: buildResponse
+```mermaid
+flowchart LR
+  sL2_1["L2.1 convertToXml<br/>JSON to XML Converter"] --> sL2_2["L2.2 mapToShopResponse<br/>Message Mapping"]
+  subgraph L2E ["L2.E handleError"]
+    sL2_E1(("Error Start")) --> sL2_E2(("Error End"))
+  end
+```
+
 | # | Step name | Component | Role |
 |---|---|---|---|
 | L2.1 | convertToXml | JSON to XML Converter | Changes the format only |
