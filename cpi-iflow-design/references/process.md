@@ -60,11 +60,7 @@ Correct anything that is wrong before approving.
 
 ### 1. Flow
 ```mermaid
-<main flow diagram, see "Flow diagram" below>
-```
-
-```mermaid
-<diagram of the Exception Subprocess E>
+<main flow diagram with the Exception Subprocess, see "Flow diagram" below>
 ```
 
 | # | Step name | Component | Role |
@@ -174,8 +170,8 @@ Write it as a Mermaid `flowchart LR`:
 - One node per table row. The node id is `s` plus the row number (`s3`, `sE1`); the label is the row number, the step name and the component without its settings, in double quotes: `s3["3 getSalesOrders<br/>Request Reply"]`.
 - Start and end events as circles: `s1(("1 Start (hourly)"))`. A Router as a diamond, with each route's condition on its edge: `s4{"4 routeByType<br/>Router"} -->|"type = A"| s5`.
 - Sender and receiver systems as their own nodes with the system name, `sys_s4{{"S/4HANA"}}`, joined to their step by a dotted edge with the adapter: `s3 -. "OData V2" .-> sys_s4`.
-- **One diagram per process**, so that each stays readable. The main diagram holds the main Integration Process only.
-- The Exception Subprocess gets its own diagram, right below the main diagram: `flowchart LR` with node ids `sE1`, `sE2`, ….
+- **One diagram for the main Integration Process, and one for each Local Integration Process**, so that each stays readable.
+- The Exception Subprocess is in the main diagram, as `subgraph E ["E handleError (Exception Subprocess)"]` holding its inner steps, not joined to the main flow.
 - A Local Integration Process gets its own diagram, right below its `#### Local Integration Process L<n>` heading and above its table, with node ids `sL1_1`, `sL1_2`, …. Its own Exception Subprocess is a subgraph in that diagram: `subgraph L1E ["L1.E handleError"]`. In the main diagram, the Process Call is one node whose label names the process: `s3["3 callPrepareOrder<br/>Process Call → L1"]`.
 
 When the design spans several iFlows, add an overview diagram right below "Related systems and flows", before the first `## Design:` section: one node per iFlow, and one edge per Interface section, labelled with the adapter and address.
@@ -237,11 +233,9 @@ flowchart LR
   s7 --> s8(("8 End"))
   s3 -. "OData V2" .-> sys_s4{{"S/4HANA"}}
   s7 -. "HTTP POST" .-> sys_os{{"Order service"}}
-```
-
-```mermaid
-flowchart LR
-  sE1(("E1 Error Start")) --> sE2(("E2 Error End"))
+  subgraph E ["E handleError (Exception Subprocess)"]
+    sE1(("Error Start")) --> sE2(("Error End"))
+  end
 ```
 
 | # | Step name | Component | Role |
@@ -324,11 +318,9 @@ flowchart LR
   s5 --> s6(("6 End"))
   sys_shop{{"Web shop"}} -. "HTTPS" .-> s1
   s4 -. "HTTP POST" .-> sys_os{{"Order service"}}
-```
-
-```mermaid
-flowchart LR
-  sE1(("E1 Error Start")) --> sE2["E2 writeErrorLog<br/>Groovy Script"] --> sE3["E3 setErrorResponse<br/>Content Modifier"] --> sE4(("E4 End Message"))
+  subgraph E ["E handleError (Exception Subprocess)"]
+    sE1(("Error Start")) --> sE2["writeErrorLog<br/>Groovy Script"] --> sE3["setErrorResponse<br/>Content Modifier"] --> sE4(("End Message"))
+  end
 ```
 
 | # | Step name | Component | Role |
