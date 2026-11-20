@@ -5,7 +5,7 @@ description: Use when the user describes what an SAP Cloud Integration (CPI) int
 
 # CPI iFlow design
 
-Turn a goal into an iFlow design that follows SAP's integration flow design guidelines, write it to a design file `docs/<design name>.md` with a flow diagram, ask the open questions one at a time, and wait for the user's approval. This skill writes no XML and no script, and needs neither a CPI tenant nor an MCP server.
+Turn a goal into an iFlow design that follows SAP's integration flow design guidelines, write it to a design file `docs/<design name>/design.md` with a flow diagram, ask the open questions one at a time, and wait for the user's approval. This skill writes no XML and no script, and needs neither a CPI tenant nor an MCP server.
 
 The design is the one the guidelines call for. How the iFlow will be built (in the CPI designer, by a tool, by an AI) never changes it: a part that is hard to build is still declared as the guidelines recommend.
 
@@ -14,7 +14,7 @@ The design is the one the guidelines call for. How the iFlow will be built (in t
 1. **Understand the goal.** What starts the iFlow, what it reads or receives, what it changes, where it sends the result, who waits for a reply. Also: what the caller gets when something fails, how the people who run the iFlow notice it, and which business attributes they want to find messages by (also in successful runs). Ask only what blocks the design; put everything else into "0. Assumptions" and "5. Questions".
 2. **Choose the components** for each purpose from [references/components.md](references/components.md): a standard component first, Groovy Script last.
 3. **Check the guidelines** in [references/guidelines.md](references/guidelines.md): the A items shape the flow (A8 and A9 fill the Errors table); the B items go into step names, section 3 and the Message log table.
-4. **Write the design file** `docs/<design name>.md` in the format of [references/process.md](references/process.md), in the user's language: first the purpose and the related systems and flows (other systems, and iFlows outside this design), then the flow diagram above the flow table, then the Errors and Message log tables. For several iFlows, add the overview diagram and the Interface sections. In the conversation, show the diagram, a short summary and the file path.
+4. **Write the design file** `docs/<design name>/design.md` in the format of [references/process.md](references/process.md), in the user's language: first the purpose and the related systems and flows (other systems, and iFlows outside this design), then the flow diagram above the flow table, then the Errors and Message log tables. For several iFlows, add the overview diagram and the Interface sections. In the conversation, show the diagram, a short summary and the file path.
 5. **Ask the questions of section 5 one at a time**, as "Presenting, questions, approval" in [references/process.md](references/process.md) says: one question per message, with the rows it affects, the options and your recommendation. Update the file after each answer.
 6. **When no question is open, ask for the user's explicit approval and end your turn.** A question or a correction is not approval: change the file and ask again.
 7. **After approval**, the design file is the input for building. To build it with an MCP server for Cloud Integration, the user continues with the **cpi-iflow-build** skill. To build it in the CPI designer, the user follows the flow table row by row.

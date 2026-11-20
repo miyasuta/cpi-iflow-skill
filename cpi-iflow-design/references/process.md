@@ -6,7 +6,7 @@ Related: [guidelines.md](guidelines.md) (what a good design must respect), [comp
 
 ## The design file
 
-The declaration is written to one Markdown file in the user's project: `docs/<design name>.md`, where the design name is the iFlow name (B1 in [guidelines.md](guidelines.md)), or a name for the whole design when it spans several iFlows. Create `docs/` if it does not exist. If the file already exists, read it first: change it only when it holds this design; otherwise ask for another name.
+The declaration is written to one Markdown file in the user's project: `docs/<design name>/design.md`, where the design name is the iFlow name (B1 in [guidelines.md](guidelines.md)), or a name for the whole design when it spans several iFlows. Create the folder `docs/<design name>/` if it does not exist. The folder belongs to this design: the test skill **cpi-iflow-test** writes its test cases and report next to the design file. If the file already exists, read it first: change it only when it holds this design; otherwise ask for another name.
 
 The file is the only file this skill writes. It never writes `.iflw` XML, scripts or other iFlow files.
 
@@ -175,7 +175,7 @@ Build one iFlow at a time. Build the callee first, so the caller can be tested a
 
 Goal from the user: "Every hour, read the sales orders from S/4HANA through OData, turn them into JSON, and POST them to our order service's REST API."
 
-The file `docs/Global_SalesOrder_S4_to_OrderService.md`, as first written (before the questions are asked):
+The file `docs/Global_SalesOrder_S4_to_OrderService/design.md`, as first written (before the questions are asked):
 
 ````markdown
 # Global_SalesOrder_S4_to_OrderService

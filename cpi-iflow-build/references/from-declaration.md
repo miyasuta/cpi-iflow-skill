@@ -1,6 +1,6 @@
 # Building from an approved declaration
 
-The design comes from the **cpi-iflow-design** skill: a design file `docs/<design name>.md` the person approved. Read it from the file, not from the conversation: the file has the answers to the questions. This skill does not design and does not change the design. It reads the declaration row by row, finds the settings of each row in the references, and builds the iFlow through the Workflow in [SKILL.md](../SKILL.md).
+The design comes from the **cpi-iflow-design** skill: a design file `docs/<design name>/design.md` the person approved. Read it from the file, not from the conversation: the file has the answers to the questions. This skill does not design and does not change the design. It reads the declaration row by row, finds the settings of each row in the references, and builds the iFlow through the Workflow in [SKILL.md](../SKILL.md).
 
 The approval of the declaration is an approval of *what* to build. It is not an approval of the values written for it: the stop before push in the Workflow still applies.
 
