@@ -4,7 +4,7 @@ How to turn an approved design file into test cases, and the form of `docs/<desi
 
 ## The file
 
-One file per design, next to the design file. One section per iFlow of the design, in the design's order, and one `## End to end` section when the design has several iFlows (it has none for a single iFlow).
+One file per design, next to the design file. One section per iFlow of the design, in the design's order, and one `## End to end` section when the design has several iFlows, or when its only iFlow is reached through an iFlow outside the design (see "iFlows that cannot be called"). At the end, a `## Design rows not checked` section lists the design rows that got no case that can run, each with its reason; the report takes it over.
 
 ```markdown
 # <design name>: test cases
@@ -21,6 +21,10 @@ Source: design.md
 
 | ID | From design | Call | Input | Expected response | Expected message log | Run | Side effects |
 |---|---|---|---|---|---|---|---|
+
+## Design rows not checked
+
+- <design row> — <reason: open question Q<n>, manual case, not readable, …>
 ```
 
 Columns:
@@ -44,8 +48,9 @@ Columns:
 | Interface sections (several iFlows) | In `## End to end`: one successful case through caller and callee, and one case per kind of callee error in the Interface's "Errors" line, checking what the caller gets |
 | 3. Externalized | No cases. The configured values in use are recorded at the top of the report |
 | 4. Build order | The order in which the sections are run: the callee before its caller |
+| 5. Questions: an `Open` question the person chose to leave open | No cases for the rows it names: they go to `## Design rows not checked` with the reason `open question Q<n>` |
 
-Every row of the Flow routes, the Errors table, the Message log table and the Interface sections ends up in a case, or in the report's list of design rows not checked, with the reason.
+Every row of the Flow routes, the Errors table, the Message log table and the Interface sections ends up in a case, or in `## Design rows not checked` with the reason.
 
 ## Expected values come from the design only
 
@@ -59,14 +64,16 @@ An input is test data, not an expectation, so it may be drafted:
 
 - Draw it from section 0 (Assumptions: data formats), the route conditions, the Interface sections, and the iFlow on the tenant when it can be read.
 - Mark every drafted input with `drafted`. The person sees them when they approve the run.
-- For an error case, draft the input that causes the error when the design says what causes it (for example a body that fails validation).
+- For an error case, draft the input that causes the error when the design says what causes it (for example a body that fails validation, or a key the receiver does not know, so that it answers 404).
 
 ## Side effects, setup and manual cases
 
 - **Side effects.** A call that makes a receiver create, change or delete data has its Side effects column filled. Whether the receiver is a test system is the person's call: list these cases when asking to run.
 - **Setup cases.** "No answer" from a receiver can be caused by setting the receiver's externalized Address to an address that does not answer. This changes the tenant's configuration, so the case is `setup: <parameter> → <value>`: ask before each one, set the value back afterwards and redeploy. A value that is not externalized is never changed (the test does not rewrite the iFlow): the case is `manual`.
-- **Receiver answered with an error status.** There is no way to make a real receiver answer with an error: the case is `manual: needs the receiver to answer with an error`.
-- **iFlows that cannot be called.** An iFlow started by a timer, or reached only through ProcessDirect, is not called directly. A ProcessDirect callee is checked through the End to end cases: its successful case is the End to end successful case (`E2E-1`), and each of its Errors rows becomes an End to end case when the caller can cause it, or goes to the report's "Design rows not checked". Its own section then lists only these references, not cases of its own. A timer iFlow is checked by reading the message log of its next run, or `manual`.
+- **Receiver answered with an error status.** When an input makes the receiver answer with the error (the design says what causes it, as above), the case is `auto`. Otherwise the case is `manual: needs the receiver to answer with an error`.
+- **Another credential.** An error that needs a different credential (for example a 401 from a wrong password) is `manual: needs another credential`. The test never creates or changes Security Material, and never switches a credential parameter to a credential it would have to create.
+- **Errors no call can cause.** An Errors row that no input and no externalized value can cause (for example a script or an expression that fails) is `manual: cannot be caused from outside` and is listed in `## Design rows not checked`.
+- **iFlows that cannot be called.** An iFlow started by a timer, or reached only through ProcessDirect, is not called directly. A ProcessDirect callee is checked through the End to end cases. When its caller is outside the design but listed in "Related systems and flows" with an HTTP endpoint, the End to end cases call that caller: the expected response is what this design says reaches the caller, and everything the caller itself does with it is `not specified in the design`; the callee's message status is checked in its own message log, found by iFlow name and time. Without such a caller, the callee's cases are `manual: no caller to send through`. For a callee inside the design: its successful case is the End to end successful case (`E2E-1`), and each of its Errors rows becomes an End to end case when the caller can cause it, or goes to the report's "Design rows not checked". Its own section then lists only these references, not cases of its own. A timer iFlow is checked by reading the message log of its next run, or `manual`.
 - **Data left from earlier runs.** When a data store or a variable left by an earlier run changes the result, deleting it is a setup step: ask first.
 - **A value that was not set back.** If setting a value back or the redeploy fails, stop the run: the remaining cases of that iFlow and of the iFlows that call it are `Blocked` (they would run against the wrong value), the remaining setup cases are `Not run`, and put the parameter, its current value and its original value at the top of the report and in the conversation.
 
