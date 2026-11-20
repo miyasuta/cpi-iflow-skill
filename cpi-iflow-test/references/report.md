@@ -8,7 +8,7 @@ The form of `docs/<design name>/test-report.md`. Write it after every run and ov
 |---|---|
 | `Pass` | Every expected value that could be checked matched |
 | `Fail` | At least one expected value did not match |
-| `Blocked` | Not run because something it relies on is missing: the iFlow is not deployed, or the callee's successful case (or the case it builds on) failed |
+| `Blocked` | Not run because something it relies on is missing: the iFlow is not deployed, the callee's successful case (or the case it builds on) failed, or an externalized value could not be set back |
 | `Not run` | A `manual` case, a setup case the person declined, or a setup case left after a value could not be set back |
 
 An expected value that the MCP server cannot read (for example a custom header property, when the message log it returns does not include them) is `not checked (not readable)`. The case's result is decided by the values that could be checked, and the value goes to "Design rows not checked".

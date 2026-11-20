@@ -66,13 +66,13 @@ An input is test data, not an expectation, so it may be drafted:
 - **Side effects.** A call that makes a receiver create, change or delete data has its Side effects column filled. Whether the receiver is a test system is the person's call: list these cases when asking to run.
 - **Setup cases.** "No answer" from a receiver can be caused by setting the receiver's externalized Address to an address that does not answer. This changes the tenant's configuration, so the case is `setup: <parameter> → <value>`: ask before each one, set the value back afterwards and redeploy. A value that is not externalized is never changed (the test does not rewrite the iFlow): the case is `manual`.
 - **Receiver answered with an error status.** There is no way to make a real receiver answer with an error: the case is `manual: needs the receiver to answer with an error`.
-- **iFlows that cannot be called.** An iFlow started by a timer, or reached only through ProcessDirect, is not called directly. A ProcessDirect callee is checked through the End to end cases. A timer iFlow is checked by reading the message log of its next run, or `manual`.
+- **iFlows that cannot be called.** An iFlow started by a timer, or reached only through ProcessDirect, is not called directly. A ProcessDirect callee is checked through the End to end cases: its successful case is the End to end successful case (`E2E-1`), and each of its Errors rows becomes an End to end case when the caller can cause it, or goes to the report's "Design rows not checked". Its own section then lists only these references, not cases of its own. A timer iFlow is checked by reading the message log of its next run, or `manual`.
 - **Data left from earlier runs.** When a data store or a variable left by an earlier run changes the result, deleting it is a setup step: ask first.
-- **A value that was not set back.** If setting a value back or the redeploy fails, run no more setup cases (they become `Not run`), and put the parameter, its current value and its original value at the top of the report and in the conversation.
+- **A value that was not set back.** If setting a value back or the redeploy fails, stop the run: the remaining cases of that iFlow and of the iFlows that call it are `Blocked` (they would run against the wrong value), the remaining setup cases are `Not run`, and put the parameter, its current value and its original value at the top of the report and in the conversation.
 
 ## Example
 
-A design `Global_Order_Shop_to_ERP` with one iFlow `Global_Order_Shop_to_ERP`: a Router on the header `orderType` (route `type = B2B` to a Request Reply to the ERP, default route to a reply "not supported"), an Errors table with two rows for the ERP call (answered with an error status: own reply 502; no answer: own reply 504), and a Message log row `orderId` written Always.
+A design `Global_Order_Shop_to_ERP` with one iFlow `Global_Order_Shop_to_ERP`: a Router on the header `orderType` (route `type = B2B` to a Request Reply to the ERP whose reply is passed back to the shop; default route to an own reply with status 400 and the body "not supported"), an Errors table with two rows for the ERP call (answered with an error status: own reply 502, status Failed; no answer: own reply 504, status Failed; neither row fixes the body), and a Message log row `orderId` (the order's ID) written Always. Every expected value below comes from these sentences; what they leave open is `not specified in the design`.
 
 ```markdown
 # Global_Order_Shop_to_ERP: test cases
@@ -83,8 +83,8 @@ Source: design.md
 
 | ID | From design | Call | Input | Expected response | Expected message log | Run | Side effects |
 |---|---|---|---|---|---|---|---|
-| Order-1 | Flow route 3 → 4 | POST | `orderType: B2B`; order XML with `orderId` 1001 (drafted) | 200, the ERP's order number | Completed; `orderId` = 1001 | auto | Creates an order in the ERP |
-| Order-2 | Flow route 3 → 6 (default) | POST | `orderType: B2C`; same body (drafted) | 400, body not specified in the design | Completed; `orderId` = 1001 | auto | none |
-| Order-3 | Errors row 1 | POST | as Order-1 | 502, the error text | Failed; `orderId` = 1001 | manual: needs the receiver to answer with an error | — |
-| Order-4 | Errors row 2 | POST | as Order-1 | 504, the error text | Failed; `orderId` = 1001 | setup: `ERP_Address` → an address that does not answer | none |
+| Order-1 | Flow route 3 → 4 | Global_Order_Shop_to_ERP, POST | `orderType: B2B`; order XML with `orderId` 1001 (drafted) | the ERP's reply passed through; status and body not specified in the design | Completed; `orderId` = 1001 | auto | Creates an order in the ERP |
+| Order-2 | Flow route 3 → 6 (default) | Global_Order_Shop_to_ERP, POST | `orderType: B2C`; same body (drafted) | 400, `not supported` | Completed; `orderId` = 1001 | auto | none |
+| Order-3 | Errors row 1 | Global_Order_Shop_to_ERP, POST | as Order-1 | 502, body not specified in the design | Failed; `orderId` = 1001 | manual: needs the receiver to answer with an error | — |
+| Order-4 | Errors row 2 | Global_Order_Shop_to_ERP, POST | as Order-1 | 504, body not specified in the design | Failed; `orderId` = 1001 | setup: `ERP_Address` → an address that does not answer | none |
 ```
