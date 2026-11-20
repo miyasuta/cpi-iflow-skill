@@ -75,12 +75,13 @@ Correct anything that is wrong before approving.
 
 | Where (rows) | Error | Caller gets | Message status | Operations notice |
 |---|---|---|---|---|
-| <rows> | <receiver answered with an error status / no answer / validation failed / …> | <pass through / own reply: status and body / exception with the error text / — (no caller)> | <Completed / Failed / Escalated> | <status only / alert in SAP Cloud ALM / custom header `<name>` / mail to <whom> / collecting iFlow / common error-handling iFlow> |
+| <rows> | <receiver answered with an error status / no answer / validation failed / …> | <pass through / own reply: status and body / exception with the error text / — (no caller)> | <Completed / Failed / Escalated> | <status only / alert in SAP Cloud ALM / custom status `<value>` / custom header `<name>` / mail to <whom> / collecting iFlow / common error-handling iFlow> |
 
 #### Message log
 | Name | Value | Written when | Used for |
 |---|---|---|---|
 | SAP_ApplicationID | <business ID> | Always | <Monitor search> |
+| SAP_MessageProcessingLogCustomStatus | <value> | On error | <who filters by it> |
 | <custom header property> | <value> | Always / On error | <who searches or filters by it> |
 
 ### 2. Why this shape
@@ -134,9 +135,9 @@ Rules for the Errors table (what goes in each row: [guidelines.md](guidelines.md
 
 Rules for the Message log table ([guidelines.md](guidelines.md), B6):
 
-- Required in every design. It lists the four SAP_ identifiers (with the values the identifier step sets) and every custom header property the iFlow writes, with when it is written (Always or On error) and who uses it.
-- Every custom header property named in the Errors table's Operations notice is a row here.
-- The step that writes them is a row of the flow table (a Content Modifier for the SAP_ headers; a Groovy Script for custom header properties, in the main flow for Always and in row E for On error).
+- Required in every design. It lists the four SAP_ identifiers (with the values the identifier step sets), the custom status if the iFlow sets one, and every custom header property the iFlow writes, with when it is written (Always or On error) and who uses it.
+- Every custom status and custom header property named in the Errors table's Operations notice is a row here.
+- The step that writes them is a row of the flow table: a Content Modifier for the SAP_ headers; a Groovy Script for custom header properties; a Content Modifier (exchange property) or the same Groovy Script for the custom status. Always: in the main flow. On error: in row E for errors that raise an exception; on the route after the receiver call for errors that end Completed (pass through), since they never reach row E.
 
 Rules for section 5:
 

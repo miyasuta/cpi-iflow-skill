@@ -32,7 +32,7 @@ For each row, list the settings it uses:
 - the fields section 3 externalizes, from [externalized-parameters.md](externalized-parameters.md)
 - the Step name, written as the step's name
 - for a Request Reply: Throw Exception on Failure from the Errors table (off where its error is passed through, on otherwise); for row E and `L<n>.E`: the end event from the Message status of the rows it handles (End Message for Completed, Error End for Failed, Escalation End for Escalated)
-- for the identifier step and any step that writes custom header properties: the names and values of the Message log table, written always or only in row E as its `Written when` says
+- for the identifier step and any step that writes custom header properties or the custom status: the names and values of the Message log table, written always or only on error as its `Written when` says
 
 If the Errors table, the Message log table and the flow table disagree (for example a pass-through error on a Request Reply whose Component says Throw Exception on Failure on, or a notification in Operations notice with no row in the flow table), stop and send the person back to cpi-iflow-design.
 
