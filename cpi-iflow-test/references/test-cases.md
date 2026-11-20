@@ -43,7 +43,7 @@ Columns:
 | Design | Cases |
 |---|---|
 | Flow table and diagram: each route of a Router, including the default route | One case per route. The input meets the route's condition (the condition is on the diagram's edge). Expected: the response and log status of a successful run |
-| Errors table: each row | One case per row. Expected response: the row's "Caller gets". Expected message log: the row's "Message status", and the Message log rows written On error |
+| Errors table: each row | One case per row. Expected response: the row's "Caller gets". Expected message log: the row's "Message status", the Message log rows written On error, and what the row's "Operations notice" writes to the message log (a Custom Status, a custom header property). A notice outside the message log (a mail, an alert in SAP Cloud ALM, a collecting or common error-handling iFlow) is not checked: it goes to `## Design rows not checked` |
 | Message log table | No cases of its own. Each row goes into the Expected message log of the cases where it is written: Always rows into every case, On error rows into the error cases |
 | Interface sections (several iFlows) | In `## End to end`: one successful case through caller and callee, and one case per kind of callee error in the Interface's "Errors" line, checking what the caller gets |
 | 3. Externalized | No cases. The configured values in use are recorded at the top of the report |

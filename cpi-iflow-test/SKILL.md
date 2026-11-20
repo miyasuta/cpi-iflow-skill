@@ -23,12 +23,12 @@ The design is the only source of expected values. Building the iFlow is cpi-iflo
 ## Workflow
 
 1. **Check the input.** Read `docs/<design name>/design.md`. If it is missing, say so and stop. If section 5 still has an `Open` question, stop before writing any case: list each open question with the design rows it names, say that those rows will not be tested, and ask whether to go on now or to answer the questions with cpi-iflow-design first. End your turn. When the person goes on, the rows of the open questions go to "Design rows not checked" with the reason `open question Q<n>`.
-   Check which capabilities in "Required MCP capabilities" are available. Then read one existing message log of each iFlow (if there is one) and see which Message log values it returns: the SAP_ identifiers and the custom header properties. The values it does not return are `not checked (not readable)` in every case; say so once in `test-cases.md`, not case by case.
+   Check which capabilities in "Required MCP capabilities" are available. For each iFlow, read the deployed version and its state, and the latest version on the tenant. If an iFlow is not deployed, its deployment is not started (for example in error), or the deployed version is not the latest, write it at the top of `test-cases.md` and say it again when asking to run (step 3): the run tests what is deployed, not the latest version. Then read one existing message log of each iFlow (if there is one) and see which Message log values it returns: the SAP_ identifiers and the custom header properties. The values it does not return are `not checked (not readable)` in every case; say so once in `test-cases.md`, not case by case.
    Without the roles required to run, do step 2, write `test-cases.md` with a note on how to send each case by hand (for example with curl), and stop.
 2. **Write the cases** as [references/test-cases.md](references/test-cases.md) says: from the routes, the Errors table, the Message log table and the Interface sections. Find each iFlow on the tenant by the name in its `## Design:` heading (package and endpoint); if the name is found more than once, ask. Draft the inputs and mark them `drafted`.
-3. **Write `test-cases.md` and stop.** In the conversation, give the number of cases per iFlow and per Run value (`auto`, `setup`, `manual`), the list of cases with side effects, the list of setup cases, and the number of design rows not checked. Ask for approval to run. A correction is not approval: change the file and ask again.
+3. **Write `test-cases.md` and stop.** In the conversation, give the number of cases per iFlow and per Run value (`auto`, `setup`, `manual`), the list of cases with side effects, the list of setup cases, the number of design rows not checked, and any iFlow whose deployment is missing, not started or not the latest version. Ask for approval to run. A correction is not approval: change the file and ask again.
 4. **Run**, after approval:
-   - Check that every iFlow is deployed and get its endpoint. The cases of an iFlow that is not deployed are `Blocked`.
+   - Check again that every iFlow is deployed and started, and get its endpoint. The cases of an iFlow that is not deployed or not started are `Blocked`.
    - Run the sections in the design's build order (callee first). When the callee's successful case fails (for a ProcessDirect callee, `E2E-1`), the caller's cases and the End to end cases that rely on it are `Blocked`.
    - For each case: call the iFlow, compare the response with the expectation, then read the message log by the ID the call returned and compare its status and the Message log values. When something does not match, read the error in the message log (and a trace, only if one already exists: switching tracing on changes the tenant, so ask first) for the report.
    - Before each setup case, stop and ask. After it, set the value back and redeploy. If that fails, stop the run: the remaining cases of that iFlow, and the cases that call it, are `Blocked`, the remaining setup cases are `Not run`, and say at once which parameter is left, with its current and its original value. Read the original value before changing it.
@@ -43,11 +43,11 @@ The skill names roles, not tools. Examples are the tools of cpi-saper-dev-mcp.
 |---|---|---|
 | Call the deployed iFlow (response and message log ID) | Required to run | `cpi_send_message` |
 | Read message processing logs | Required to run | `cpi_messages`, `cpi_message` |
-| Deployment state and endpoints | Optional | `cpi_runtime_status`, `cpi_endpoints` |
+| Deployment state, versions and endpoints | Optional | `cpi_runtime_status`, `cpi_status`, `cpi_endpoints` |
 | Configure externalized parameters | Optional | `cpi_config_set` |
 | Trace of one message | Optional | `cpi_trace` |
 
-- Without **deployment state and endpoints**: ask the person whether the iFlows are deployed and for their endpoints.
+- Without **deployment state, versions and endpoints**: ask the person whether the iFlows are deployed, in which version, and for their endpoints.
 - Without **configure externalized parameters**: setup cases become `manual`.
 - Without a role required to run: write the test cases only (Workflow step 1 says how).
 

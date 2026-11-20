@@ -56,7 +56,7 @@ cpi-iflow-test needs, to run its cases:
 |---|---|
 | Call the deployed iFlow (response and message log ID) | Required |
 | Read message processing logs | Required |
-| Deployment state and endpoints | Optional |
+| Deployment state, versions and endpoints | Optional |
 | Configure externalized parameters | Optional |
 | Trace of one message | Optional |
 
