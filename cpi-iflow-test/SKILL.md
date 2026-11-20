@@ -1,0 +1,57 @@
+---
+name: cpi-iflow-test
+description: Use when an SAP Cloud Integration (CPI) iFlow that has an approved design file from the cpi-iflow-design skill (docs/<design name>/design.md) should be tested against that design - to write test cases from the design's routes, Errors table, Message log table and interfaces between iFlows, to call the deployed iFlows and check their responses and message processing logs through an MCP server, and to write a test report. Without an MCP server that can call iFlows and read message logs, it writes the test cases only, for running by hand. Not for iFlows without a design file. Changes neither the iFlow nor the design.
+---
+
+# CPI iFlow test
+
+Test that deployed iFlows do what their design says. This skill reads the approved design file `docs/<design name>/design.md`, writes the test cases to `docs/<design name>/test-cases.md`, runs them through an MCP server after the person approves, and writes `docs/<design name>/test-report.md`.
+
+The design is the only source of expected values. Building the iFlow is cpi-iflow-build's job, and so is growing its references: a passing test adds nothing to them.
+
+## Rules
+
+- **Take every expected value from the design.** Never invent one. What the design does not fix is `not specified in the design` and is not checked ([references/test-cases.md](references/test-cases.md)).
+- **Never call a receiver that changes data, and never change the tenant, without the person's approval.** Calls with side effects are listed before the run; each setup case is approved on its own.
+- **Never change the iFlow or the design.** Do not write iFlow files, push, or deploy a new version. The only redeploy allowed is the one that applies a changed or restored externalized value in a setup case.
+- **Never add to cpi-iflow-build's references.** A passing test is not how a value becomes verified.
+- **Stop means: end your turn and wait for the person's answer.** Do not rely on the MCP server's confirmation dialogs; they may not be shown.
+- Never write credentials, tokens or passwords in the test cases or the report.
+- Do no git operation. Tell the person which files were written.
+
+## Workflow
+
+1. **Check the input.** Read `docs/<design name>/design.md`. If it is missing, say so; if the design is only at the old place `docs/<design name>.md`, ask the person to move it to `docs/<design name>/design.md`. If section 5 still has an `Open` question, the design is not approved: send the person back to cpi-iflow-design and stop. Check which capabilities in "Required MCP capabilities" are available. Without the required ones, do steps 2 and 3 only, add a note on how to send each case by hand (for example with curl), and stop after writing the file.
+2. **Write the cases** as [references/test-cases.md](references/test-cases.md) says: from the routes, the Errors table, the Message log table and the Interface sections. Find each iFlow on the tenant by the name in its `## Design:` heading (package and endpoint); if the name is found more than once, ask. Draft the inputs and mark them `drafted`.
+3. **Write `test-cases.md` and stop.** In the conversation, give the number of cases per iFlow and per Run value (`auto`, `setup`, `manual`), the list of cases with side effects, and the list of setup cases. Ask for approval to run. A correction is not approval: change the file and ask again.
+4. **Run**, after approval:
+   - Check that every iFlow is deployed and get its endpoint. The cases of an iFlow that is not deployed are `Blocked`.
+   - Run the sections in the design's build order (callee first). When the callee's successful case fails, the caller's cases and the End to end cases that rely on it are `Blocked`.
+   - For each case: call the iFlow, compare the response with the expectation, then read the message log by the ID the call returned and compare its status and the Message log values. When something does not match, read the error in the message log (and the trace, if available) for the report.
+   - Before each setup case, stop and ask. After it, set the value back and redeploy. If that fails, run no more setup cases (they become `Not run`) and say at once which parameter is left with which value.
+5. **Write the report** `test-report.md` as [references/report.md](references/report.md) says, overwriting the previous one. Fix nothing; for each failure, say whether the iFlow (cpi-iflow-build) or the design (cpi-iflow-design) is likely wrong.
+6. **In the conversation**, give the number of results per kind, the failed, blocked and not-run cases, any value not set back, and the paths of the two files.
+
+## Required MCP capabilities
+
+The skill names roles, not tools. Examples are the tools of cpi-saper-dev-mcp.
+
+| Role | Needed | Example tool |
+|---|---|---|
+| Call the deployed iFlow (response and message log ID) | Required to run | `cpi_send_message` |
+| Read message processing logs | Required to run | `cpi_messages`, `cpi_message` |
+| Deployment state and endpoints | Optional | `cpi_runtime_status`, `cpi_endpoints` |
+| Configure externalized parameters | Optional | `cpi_config_set` |
+| Trace of one message | Optional | `cpi_trace` |
+
+- Without **deployment state and endpoints**: ask the person whether the iFlows are deployed and for their endpoints.
+- Without **configure externalized parameters**: setup cases become `manual`.
+- Without a role required to run: write the test cases only (Workflow step 1).
+
+## References
+
+| Task | Read |
+|---|---|
+| Writing the test cases: the file, the columns, from design rows to cases, inputs, side effects, setup and manual cases, an example | [references/test-cases.md](references/test-cases.md) |
+| Writing the report: results, evidence, design rows not checked, what to fix | [references/report.md](references/report.md) |
+| The design file's sections and tables | [process.md](../cpi-iflow-design/references/process.md) of cpi-iflow-design ("Declaration format") |
