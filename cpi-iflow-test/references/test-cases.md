@@ -4,6 +4,8 @@ How to turn an approved design file into test cases, and the form of `docs/<desi
 
 ## The file
 
+Write the text in the language of the design file; keep headings, column names, IDs, Run values and markers in English (Rules in [SKILL.md](../SKILL.md)).
+
 One file per design, next to the design file. One section per iFlow of the design, in the design's order, and one `## End to end` section when the design has several iFlows, or when its only iFlow is reached through an iFlow outside the design (see "iFlows that cannot be called"). At the end, a `## Design rows not checked` section lists the design rows that got no case that can run, each with its reason; the report takes it over.
 
 ```markdown
