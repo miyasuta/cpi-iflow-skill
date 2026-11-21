@@ -19,6 +19,7 @@ A Router sends the message down one of several routes, chosen by a condition on 
 | Route | Condition Expression, exchange property | condition text | `${property.<name>} = '<value>'`, for example `${property.p1} = 'x'` |
 | Route | Condition Expression, header present | condition text | `${header.<name>} != null`, for example `${header.TravelID} != null` |
 | Route | Condition Expression, HTTP method of the HTTPS sender call | condition text | `${header.CamelHttpMethod} = 'POST'` |
+| Route | Condition Expression, HTTP status of the last receiver call | condition text | `${header.CamelHttpResponseCode} regex '[45][0-9][0-9]'` (any status of 400 or above) |
 | Route | Expression Type: XML | `expressionType` | `XML` |
 | Route | Condition Expression, XPath on the body | condition text | an XPath comparison, for example `/r/t = 'a'` |
 | Route | Default Route (no condition) | `expressionType` | `XML` or `NonXML` (both deployed); no condition text |
@@ -46,5 +47,7 @@ A Router sends the message down one of several routes, chosen by a condition on 
 - An XML (XPath) route fails on a body that is not XML. The call returned HTTP 500, the message log said `Content is not allowed in prolog`, and the default route was not taken.
 - `${header.<name>} != null` was true when the header was sent and false when it was not, so the default route was taken without it.
 - `CamelHttpMethod` and `CamelHttpQuery`, set by the HTTPS sender, were read in conditions and expressions without being in Allowed Header(s).
+- `CamelHttpResponseCode`, set by a Request Reply with an HTTP receiver whose Throw Exception on Failure is not selected, was read in a condition without being in Allowed Header(s), also after a Process Call whose Local Integration Process made that call. With a 404 from the receiver, the `regex '[45][0-9][0-9]'` route was taken; with 200 and 201, the default route.
 - Routes may lead into one shared step instead of an End: three routes, each with its own Content Modifier, joined at one Request Reply, and a route with no step at all joined another route's step. This deployed and every route ran.
 - A Router may come after another step, for example a Content Modifier whose exchange property the condition reads. Nine routes all leading to one shared End deployed and ran. A Router's default route may also lead into a second Router.
+- A route may skip the next steps and join a later step of the main flow: a Router's route went straight to a Process Call further down, past a Content Modifier and a Request Reply, while the default route ran them and reached the same Process Call. This deployed, and a Debug message log showed the skipped steps were not processed on that route.

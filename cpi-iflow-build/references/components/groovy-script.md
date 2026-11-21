@@ -51,7 +51,7 @@ def Message processData(Message message) {
 }
 ```
 
-Calls that deployed and ran: `message.getBody(String)`, `message.getHeaders().get(name)`, `message.setHeader(name, value)`, `message.setProperty(name, value)`, `message.getProperty(name)`, `message.setBody(value)`.
+Calls that deployed and ran: `message.getBody(String)`, `message.getHeaders().get(name)`, `message.setHeader(name, value)`, `message.setProperty(name, value)`, `message.getProperty(name)`, `message.setBody(value)`, `messageLogFactory.getMessageLog(message)` (no import needed) and on its result `addCustomHeaderProperty(name, value)`.
 
 ## Pitfalls
 
@@ -64,3 +64,4 @@ Calls that deployed and ran: `message.getBody(String)`, `message.getHeaders().ge
 - A Groovy Script step added between two existing steps, together with a new script file, deployed and ran.
 - With step version `2.0.0`, the script must use the 2.x form (`package script.v2`, `import com.sap.it.script.v2.api.Message;`). The 1.x import `com.sap.gateway.ip.core.customdev.util.Message` deployed without any error and failed at the first call with HTTP 500: `unable to resolve class com.sap.gateway.ip.core.customdev.util.Message`. A deployment alone does not show it; call the iFlow.
 - The designer's template for a new script of a 2.0.0 step shows the 2.x form. The 1.x and 2.x scripts are separate files (`script/<name>.groovy` and `script/v2/<name>.groovy`).
+- `message.setProperty("SAP_MessageProcessingLogCustomStatus", "<value>")` gave the message log the Custom Status `<value>`; the status stayed `COMPLETED`. `messageLogFactory.getMessageLog(message).addCustomHeaderProperty("<name>", "<value>")` added a custom header property, found in the Monitor under "Use More Fields". Both were written only when the script's condition held; messages where it did not had neither.
