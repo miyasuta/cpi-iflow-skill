@@ -25,9 +25,9 @@ Write the text in the language of the design file; keep headings, column names, 
 
 <only if a deployed version is not the design's version or not started: a warning line saying so, because the results are for the deployed version>
 - Externalized values in use: <iFlow>: <parameter> = <configured value>, …
-- Log level during the run: <iFlow>: <level>, …
+- Log level during the run: <iFlow>: <level> (<set for the run / already set>), …
 - Results: <n> Pass, <n> Fail, <n> Blocked, <n> Not run
-- Coverage: design rows <run>/<total> run, <passed>/<total> passed; iFlow <run>/<total> run (or: not computed, <why>)
+<the first line the script prints: - Coverage: design rows …; iFlow …>
 
 <only if a value was not set back: a warning line with the parameter, its current value and its original value>
 
@@ -39,13 +39,13 @@ Write the text in the language of the design file; keep headings, column names, 
 
 ## Coverage
 
-<the output of scripts/report_coverage.py>
+<the output of scripts/report_coverage.py, without its first line>
 
 ## Coverage: design rows
 
 | Kind | Design row | Cases |
 |---|---|---|
-| <Route / Errors / Message log / Interface> | <the design row, as in "From design"> | <case IDs, comma-separated, or —> |
+| <Route / Errors / Message log / Interface> | <the design row, as in "From design"> | <IDs of the cases that checked it, comma-separated, or —> |
 
 ## Coverage: iFlow
 
@@ -74,9 +74,13 @@ Write the text in the language of the design file; keep headings, column names, 
 
 Coverage:
 
-- **Design rows**: one row per design row the cases are made from (each route, each Errors row, each Message log row, each Interface), whether or not a case could run; a row with no case has `—`. An Operations notice belongs to its Errors row. The script counts a row as run when one of its cases is `Pass` or `Fail`, and as passed when all of its cases are `Pass`.
-- **iFlow**: one row per step and per Router route of the deployed iFlow (main process, Exception Subprocess and Local Integration Processes), from the tenant, not from the design. In design is `no` for a step or route the design does not have. Cases lists the cases whose message log showed the step; a route is shown when the first step on it ran, or, for a route with no step of its own, when no other route of that Router ran. The script counts an item as run when it has a case. Without this table (no role to read the iFlow, or no steps in the message logs), write `## Coverage: iFlow` with one line saying why, and no table.
-- Write the tables, then run the script; never edit its numbers.
+- **Design rows**: one row per design row the cases are made from (each Router route, each Errors row, each Message log row, each Interface), whether or not a case could run; a row with no case has `—`. Route rows are the routes of Routers only, not the plain links from one step to the next. An Operations notice belongs to its Errors row. The script counts a row as run when one of its cases is `Pass` or `Fail`, and as passed when all of its cases are `Pass`.
+- **Cases of a design row** are the cases that actually checked it. For a Message log row, list the cases in which its value was compared: both the cases where it must be written and the cases where it must not be (an On error row in a successful case). A row whose value is `not checked (not readable)` has `—`, even when cases expected it: otherwise the script counts as checked what nobody saw.
+- **iFlow**: one row per step and per Router route of the deployed iFlow (main process, Exception Subprocess and Local Integration Processes), from the tenant, not from the design. In design is `no` for a step or route the design does not have. Cases lists the cases whose message log showed the item. The script counts an item as run when it has a case.
+  - Steps: every step of the processes. Start and end events are not steps. Each Exception Subprocess is one item, shown when any of its steps ran. A Request Reply is listed in the message log under the name of its receiver adapter (for example "HTTP adapter"), not under the step's name.
+  - Routes: a route is shown when a step that only this route reaches ran; steps after the routes join again do not count. A route with no step of its own (it goes straight to an end event or to where the routes join) is shown when the Router ran and no step that only its other routes reach ran.
+  - Without this table (no role to read the iFlow, or no steps in the message logs), write `## Coverage: iFlow` with one line saying why, and no table.
+- Write the tables, then run the script; never edit its numbers. Its first line is the `- Coverage:` line of the header; the rest goes under `## Coverage`.
 
 - Evidence holds what was observed, never a credential or a token.
 - "What to fix" is a judgment, not a fix: the test skill changes neither the iFlow nor the design.

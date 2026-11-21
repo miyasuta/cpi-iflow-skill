@@ -6,7 +6,8 @@ Reads three tables of the report (see references/report.md):
   ## Cases                  ID -> Result
   ## Coverage: design rows  Kind | Design row | Cases
   ## Coverage: iFlow        Kind | Item | In design | Cases   (optional)
-and prints a Markdown summary to paste under "## Coverage" in the report.
+and prints, first, the "- Coverage:" line for the report's header and then,
+after a blank line, the Markdown summary to paste under "## Coverage".
 
 Design rows: a row is "run" when at least one of its cases has the result
 Pass or Fail, and "passed" when it has cases and all of them are Pass.
@@ -98,6 +99,15 @@ def _ordered(d):
     return [k for k in d if k != "All"] + ["All"]
 
 
+def summary_line(c):
+    t, r, p = c["design"]["All"] if c["design"] else (0, 0, 0)
+    line = f"- Coverage: design rows {r}/{t} run, {p}/{t} passed; "
+    if c["iflow"] is None:
+        return line + "iFlow not computed (see '## Coverage: iFlow')"
+    it, ir = c["iflow"]["All"] if c["iflow"] else (0, 0)
+    return line + f"iFlow {ir}/{it} run"
+
+
 def render(c):
     lines = ["| Coverage | Kind | Items | Run | Passed |", "|---|---|---|---|---|"]
     for k in _ordered(c["design"]):
@@ -123,7 +133,10 @@ def main(argv):
     with open(argv[1], encoding="utf-8") as f:
         text = f.read()
     try:
-        print(render(compute(parse_report(text))))
+        c = compute(parse_report(text))
+        print(summary_line(c))
+        print()
+        print(render(c))
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

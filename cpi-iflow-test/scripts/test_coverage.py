@@ -1,7 +1,7 @@
 """Tests for report_coverage.py. Run: python3 -m unittest discover -s cpi-iflow-test/scripts"""
 import unittest
 
-from report_coverage import compute, parse_report, render
+from report_coverage import compute, parse_report, render, summary_line
 
 REPORT = """# Demo: test report
 
@@ -70,6 +70,17 @@ class CoverageTest(unittest.TestCase):
         c = compute(parse_report(text))
         self.assertIsNone(c["iflow"])
         self.assertIn("iFlow coverage: not computed", render(c))
+
+    def test_should_give_the_header_summary_line(self):
+        c = compute(parse_report(REPORT))
+        self.assertEqual(summary_line(c), "- Coverage: design rows 3/5 run, 1/5 passed; iFlow 2/3 run")
+
+    def test_should_say_not_computed_in_the_summary_line_without_iflow_table(self):
+        c = compute(parse_report(REPORT.split("## Coverage: iFlow")[0]))
+        self.assertEqual(
+            summary_line(c),
+            "- Coverage: design rows 3/5 run, 1/5 passed; iFlow not computed (see '## Coverage: iFlow')",
+        )
 
 
 if __name__ == "__main__":
