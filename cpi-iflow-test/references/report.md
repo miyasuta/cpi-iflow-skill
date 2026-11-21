@@ -33,6 +33,14 @@ An expected value that the MCP server cannot read (the SAP_ identifiers and the 
 |---|---|---|---|
 | <ID> | <Pass / Fail / Blocked / Not run> | <HTTP status; message log ID and status> | <for Fail: expected and actual, and the error from the message log; for Blocked and Not run: why> |
 
+## Data changed by the run
+
+- <receiver>: <what was changed (with the original value when known) or created> — <case ID>
+
+## Local files changed
+
+- <file> — <why, for example rewritten when a parameter was set>
+
 ## Design rows not checked
 
 <the list from test-cases.md, plus the rows the run could not check>
