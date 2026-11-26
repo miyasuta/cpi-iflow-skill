@@ -138,7 +138,7 @@ Local Integration Processes (when to use them: [guidelines.md](guidelines.md), A
 
 - The main table holds the main Integration Process only. A Process Call is one row there; its Component names the process it calls: `Process Call (→ L1 enrichOrders)`.
 - Each Local Integration Process gets its own table under `#### Local Integration Process L<n>: <name>`, below the main table, numbered `L1`, `L2`, … in the order the main flow calls them. Its rows are `L1.1`, `L1.2`, …; its Exception Subprocess is `L1.E` (inner steps `L1.E1`, …).
-- A Local Integration Process has no start or end row of its own unless its end type matters: write an `Error End` row when it passes an error on to the main process on purpose.
+- A Local Integration Process has no start or end row of its own unless its end type matters: its Exception Subprocess row `L1.E` ends with Error End, and the errors it handles fail the message (the main process's row E does not run for them, [guidelines.md](guidelines.md), A7). In the Errors table, an error raised there has the form Fail; a Request Reply there whose error is passed through has Throw Exception on Failure off.
 - Steps a Local Integration Process may not contain (another Local Integration Process, End Message, sender, receiver) never appear in its table ([guidelines.md](guidelines.md), A7).
 - Count the main table's rows before writing the file. With more than 7 steps (start event, end events and row E not counted), move a group of steps into a Local Integration Process, or say in "2. Why this shape" why the flow stays in one process.
 
@@ -312,12 +312,13 @@ In one process the main flow would have 9 steps (validate, map, convert, set hea
 ```mermaid
 flowchart LR
   s1(("1 Start")) --> s2["2 setLogIdentifiers<br/>Content Modifier"]
-  s2 --> s3["3 callPrepareOrder<br/>Process Call → L1"]
-  s3 --> s4["4 postOrder<br/>Request Reply"]
-  s4 --> s5["5 callBuildResponse<br/>Process Call → L2"]
-  s5 --> s6(("6 End"))
+  s2 --> s3["3 validateOrder<br/>XML Validator"]
+  s3 --> s4["4 callPrepareOrder<br/>Process Call → L1"]
+  s4 --> s5["5 postOrder<br/>Request Reply"]
+  s5 --> s6["6 callBuildResponse<br/>Process Call → L2"]
+  s6 --> s7(("7 End"))
   sys_shop{{"Web shop"}} -. "HTTPS" .-> s1
-  s4 -. "HTTP POST" .-> sys_os{{"Order service"}}
+  s5 -. "HTTP POST" .-> sys_os{{"Order service"}}
   subgraph E ["E handleError (Exception Subprocess)"]
     sE1(("Error Start")) --> sE2["writeErrorLog<br/>Groovy Script"] --> sE3["setErrorResponse<br/>Content Modifier"] --> sE4(("End Message"))
   end
@@ -327,10 +328,11 @@ flowchart LR
 |---|---|---|---|
 | 1 | Start | Start event + HTTPS sender | Receives the order from the web shop |
 | 2 | setLogIdentifiers | Content Modifier | Sets SAP_Sender, SAP_Receiver, SAP_MessageType, SAP_ApplicationID (the shop's order ID) |
-| 3 | callPrepareOrder | Process Call (→ L1 prepareOrder) | Turns the shop order into the order service request |
-| 4 | postOrder | Request Reply + HTTP receiver (POST, OAuth2 Client Credentials) | Creates the order |
-| 5 | callBuildResponse | Process Call (→ L2 buildResponse) | Turns the reply into the shop's response |
-| 6 | End | End event | Replies to the web shop |
+| 3 | validateOrder | XML Validator | Rejects an order that does not match the shop's XSD |
+| 4 | callPrepareOrder | Process Call (→ L1 prepareOrder) | Turns the shop order into the order service request |
+| 5 | postOrder | Request Reply + HTTP receiver (POST, OAuth2 Client Credentials) | Creates the order |
+| 6 | callBuildResponse | Process Call (→ L2 buildResponse) | Turns the reply into the shop's response |
+| 7 | End | End event | Replies to the web shop |
 | E | handleError | Exception Subprocess (Error Start → writeErrorLog → setErrorResponse → End Message) | Writes the error category to the message log and replies to the web shop with an error message |
 | E2 | writeErrorLog | Groovy Script | Writes the custom header property `errorCategory` (see Message log) |
 | E3 | setErrorResponse | Content Modifier | Sets the status (see Errors) and the shop's error XML with the error text |
@@ -338,9 +340,8 @@ flowchart LR
 #### Local Integration Process L1: prepareOrder
 ```mermaid
 flowchart LR
-  sL1_1["L1.1 validateOrder<br/>XML Validator"] --> sL1_2["L1.2 mapToOrderService<br/>Message Mapping"]
-  sL1_2 --> sL1_3["L1.3 convertToJson<br/>XML to JSON Converter"]
-  sL1_3 --> sL1_4["L1.4 setRequestHeaders<br/>Content Modifier"]
+  sL1_1["L1.1 mapToOrderService<br/>Message Mapping"] --> sL1_2["L1.2 convertToJson<br/>XML to JSON Converter"]
+  sL1_2 --> sL1_3["L1.3 setRequestHeaders<br/>Content Modifier"]
   subgraph L1E ["L1.E handleError"]
     sL1_E1(("Error Start")) --> sL1_E2(("Error End"))
   end
@@ -348,11 +349,10 @@ flowchart LR
 
 | # | Step name | Component | Role |
 |---|---|---|---|
-| L1.1 | validateOrder | XML Validator | Rejects an order that does not match the shop's XSD |
-| L1.2 | mapToOrderService | Message Mapping | Maps the shop order to the order service structure |
-| L1.3 | convertToJson | XML to JSON Converter | Changes the format only |
-| L1.4 | setRequestHeaders | Content Modifier | Sets Content-Type: application/json |
-| L1.E | handleError | Exception Subprocess (Error Start → Error End) | Passes the error on to row E of the main process |
+| L1.1 | mapToOrderService | Message Mapping | Maps the shop order to the order service structure |
+| L1.2 | convertToJson | XML to JSON Converter | Changes the format only |
+| L1.3 | setRequestHeaders | Content Modifier | Sets Content-Type: application/json |
+| L1.E | handleError | Exception Subprocess (Error Start → Error End) | Fails the message on an error in L1 (row E does not run for it) |
 
 #### Local Integration Process L2: buildResponse
 ```mermaid
@@ -367,17 +367,17 @@ flowchart LR
 |---|---|---|---|
 | L2.1 | convertToXml | JSON to XML Converter | Changes the format only |
 | L2.2 | mapToShopResponse | Message Mapping | Maps the reply to the shop's response structure with the order number |
-| L2.E | handleError | Exception Subprocess (Error Start → Error End) | Passes the error on to row E of the main process |
+| L2.E | handleError | Exception Subprocess (Error Start → Error End) | Fails the message on an error in L2 (row E does not run for it) |
 
 #### Errors
 - Operations: the integration team watches Monitor. A collecting iFlow outside this design reads, every hour, the Completed messages that have an `errorCategory` and mails a summary to the team.
 
 | Where (rows) | Error | Caller gets | Message status | Operations notice |
 |---|---|---|---|---|
-| L1.1 | The order does not match the shop's XSD | Own reply: 400, shop's error XML with the validation text | Completed | Status only: the shop corrects and resends the order |
-| L1.2, L2.2 | Mapping failed | Own reply: 500, shop's error XML | Completed | Custom header `errorCategory` = `mapping`, reported by the collecting iFlow |
-| 4 | Order service answered with an error status | Own reply: 502, shop's error XML with the order service's status | Completed | Custom header `errorCategory` = `orderService`, reported by the collecting iFlow |
-| 4 | No answer from the order service | Own reply: 503, shop's error XML | Completed | Custom header `errorCategory` = `orderServiceDown`, reported by the collecting iFlow |
+| 3 | The order does not match the shop's XSD | Own reply: 400, shop's error XML with the validation text | Completed | Status only: the shop corrects and resends the order |
+| L1.1, L2.2 | Mapping failed | Fail: HTTP 500 with a generic text | Failed | Status only: Failed in Monitor |
+| 5 | Order service answered with an error status | Own reply: 502, shop's error XML with the order service's status | Completed | Custom header `errorCategory` = `orderService`, reported by the collecting iFlow |
+| 5 | No answer from the order service | Own reply: 503, shop's error XML | Completed | Custom header `errorCategory` = `orderServiceDown`, reported by the collecting iFlow |
 
 #### Message log
 | Name | Value | Written when | Used for |
@@ -386,9 +386,9 @@ flowchart LR
 | SAP_Receiver | `OrderService` | Always | Monitor search |
 | SAP_MessageType | `Order` | Always | Monitor search |
 | SAP_ApplicationID | the shop's order ID | Always | Monitor search |
-| errorCategory | `mapping`, `orderService` or `orderServiceDown` | On error (row E2) | Filter of the collecting iFlow |
+| errorCategory | `orderService` or `orderServiceDown` | On error (row E2) | Filter of the collecting iFlow |
 ````
 
-The call to the order service (row 4) stays in the main process because it is what the flow is for, and should be seen at a glance. A Request Reply inside a Local Integration Process may also call a receiver ([guidelines.md](guidelines.md), A7). The reply to the shop (End, End Message) is in the main process because a Local Integration Process cannot contain an End Message.
+The call to the order service (row 5) stays in the main process because it is what the flow is for, and should be seen at a glance. The validation (row 3) stays there too: a rejected order gets an own reply, and an error raised inside a Local Integration Process cannot get one ([guidelines.md](guidelines.md), A7). A Request Reply inside a Local Integration Process may also call a receiver ([guidelines.md](guidelines.md), A7). The reply to the shop (End, End Message) is in the main process because a Local Integration Process cannot contain an End Message.
 
-Every error ends with an own reply, because the shop waits for one: Error End would give it only a generic HTTP 500 ([guidelines.md](guidelines.md), A8). The replies end Completed, so operations would not see them in Monitor; the `errorCategory` header lets the collecting iFlow find them, except a rejected order, which the shop corrects itself (A9). The 400 for a rejected order and the 502/503 for the order service tell the shop whether to correct the order or to try again later. The collecting iFlow is a row of "Related systems and flows" in the full file.
+The errors the shop can act on end with an own reply, because the shop waits for one: Error End would give it only a generic HTTP 500 ([guidelines.md](guidelines.md), A8). A failed mapping is not one of them: it is a fault of this iFlow, raised inside a Local Integration Process, so it fails the message and shows as Failed in Monitor. The replies end Completed, so operations would not see them in Monitor; the `errorCategory` header lets the collecting iFlow find them, except a rejected order, which the shop corrects itself (A9). The 400 for a rejected order and the 502/503 for the order service tell the shop whether to correct the order or to try again later. The collecting iFlow is a row of "Related systems and flows" in the full file.
